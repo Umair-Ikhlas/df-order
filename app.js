@@ -66,13 +66,13 @@
     const interests = [...f.querySelectorAll('input[name="interest"]:checked')].map(i => i.value);
     lead = {
       name: f.name.value.trim(), first, last: rest.join(" "), email: f.email.value.trim().toLowerCase(),
-      whatsapp: normPhone(f.whatsapp.value), city: f.city.value.trim(), interests, timeline: f.timeline.value,
+      whatsapp: normPhone(f.whatsapp.value), city: f.city.value.trim(), interests,
     };
     const btn = f.querySelector('button[type="submit"]'); busy(btn, true, "Sending…");
     try {
       await submitHubSpot(FORM_SIGNUP, {
         email: lead.email, firstname: lead.first, lastname: lead.last, mobilephone: lead.whatsapp, city: lead.city,
-        df_interests: interests.join(";"), df_buying_timeline: lead.timeline, message: f.message.value.trim(),
+        df_interests: interests.join(";"), message: f.message.value.trim(),
         brand_affiliation: "Designer Furniture", lifecyclestage: "lead",
       }, "DF – Catalogue signup");
       store.set("df_lead", lead);
@@ -88,7 +88,7 @@
     setStep(2); show(welcome, scroll);
   }
   $("#notNow").addEventListener("click", () => {
-    setStep(2);
+    setStep(3);
     showResult(`Thank you, ${lead.first}!`, "Your catalogue is ready to download. Whenever you're ready to order, come back to this page or message us on WhatsApp — we're happy to help with fabrics, finishes and sizes.");
   });
   $("#startOrder").addEventListener("click", startOrder);
@@ -186,6 +186,7 @@
       await submitHubSpot(FORM_ORDER, {
         email: lead.email, firstname: lead.first, lastname: lead.last, mobilephone: lead.whatsapp, city: lead.city,
         address: order.address, df_last_order: summary, df_interests: interests.join(";"), message: order.notes,
+        df_buying_timeline: f.timeline.value,
         brand_affiliation: "Designer Furniture", lifecyclestage: "customer",
       }, "DF – Order request");
       lastOrder = order;
@@ -199,6 +200,8 @@
   function showResult(title, text, o) {
     $("#resTitle").textContent = title; $("#resText").textContent = text;
     $("#dlBtn").hidden = !o; $("#waOrder").hidden = !o;
+    $("#waChat2").hidden = !!o; $("#orderLater").hidden = !!o;
+    if (!o) $("#waChat2").href = waLink(`Hi Designer Furniture! I'm ${lead.name} from ${lead.city}. I'd like some help choosing furniture from your 2026 catalogue.`);
     $("#receiptBox").innerHTML = o ? `<div class="rcpt">
       <div class="rcpt-h"><span>Order <b>${esc(o.orderId)}</b></span><span>${esc(o.date)}</span></div>
       <div class="meta">
@@ -218,6 +221,7 @@
     show(result);
   }
   $("#dlBtn").addEventListener("click", () => lastOrder && downloadPdf(lastOrder));
+  $("#orderLater").addEventListener("click", () => { setStep(2); startOrder(); });
 
   // returning visitor: skip straight to step 2
   const saved = store.get("df_lead");

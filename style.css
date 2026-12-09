@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{
   --green:#142a24;--green2:#1d3a32;--gold:#b8945a;--gold2:#9c7a44;--cream:#f9f7f2;--line:#e4ddd0;
   --ink:#1c2420;--muted:#6b6f69;--white:#fff;--radius:10px;
@@ -6,7 +7,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.55 var(--sans)}
 .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-.hero{background:var(--green);color:#f3eee4;padding:22px 0 100px}
+.hero{background:var(--green);color:#f3eee4;padding:22px 0 56px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}
 .logo{height:58px;width:auto}
 .wa-top{color:var(--gold);text-decoration:none;font-size:13px;font-weight:600;border:1px solid rgba(184,148,90,.5);border-radius:99px;padding:7px 14px}
@@ -20,8 +21,9 @@ body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.55 var(--sans
 h1{font:500 clamp(38px,6vw,58px)/1.05 var(--serif);margin:0 0 14px}
 h1 em{color:var(--gold);font-style:normal}
 .lead{max-width:620px;color:#d9d3c6;margin:0}
-main{margin-top:-60px;padding-bottom:40px;max-width:860px!important}
+main{margin-top:28px;padding-bottom:40px;max-width:860px!important}
 .anchor{position:relative;top:-90px;display:block}
+.full-row{margin-top:14px}
 .steps{list-style:none;display:flex;gap:8px;padding:0;margin:0 0 14px;flex-wrap:wrap}
 .steps li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px 7px 8px;font-size:13px;color:var(--muted)}
 .steps li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#efe9dd;font-weight:600;font-size:12px}
