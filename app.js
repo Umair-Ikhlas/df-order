@@ -20,7 +20,8 @@
   async function submitHubSpot(formId, fields, pageName) {
     const body = {
       fields: Object.entries(fields).filter(([, v]) => v !== undefined && v !== "").map(([name, value]) => ({ objectTypeId: "0-1", name, value: String(value) })),
-      context: { pageUri: location.href.split("?")[0], pageName }, // no hutk: staff may submit several customers from one device
+      // hutk + full URL (incl. utm_ tags) let HubSpot record where the lead came from: direct, Instagram, Facebook, QR code, ads…
+      context: { pageUri: location.href, pageName, ...(cookie("hubspotutk") ? { hutk: cookie("hubspotutk") } : {}) },
     };
     const r = await fetch(`https://api.hsforms.com/submissions/v3/integration/submit/${PORTAL}/${formId}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -254,13 +255,16 @@
   $("#orderLater").addEventListener("click", () => { setStep(2); startOrder(); });
 
   // "Start a new signup": wipe everything and go back to step 1 (for staff entering several customers)
+  // Clears the HubSpot visitor cookie so the next person on this device becomes a new contact
+  // (otherwise HubSpot would merge them into the previous customer), then reloads a fresh page.
   function newSignup() {
-    lead = null; lastOrder = null; selected.clear(); cats_on.clear();
-    signupForm.reset(); orderForm.reset(); calcPay(); renderSelected();
-    document.querySelectorAll(".err").forEach(x => x.hidden = true);
+    const host = location.hostname, parts = host.split(".");
+    const domains = ["", host, "." + host, "." + parts.slice(-2).join(".")];
+    ["hubspotutk", "__hstc", "__hssc", "__hssrc"].forEach(n => domains.forEach(d =>
+      document.cookie = `${n}=; Max-Age=0; path=/${d ? "; domain=" + d : ""}`));
     try { localStorage.removeItem("df_lead"); } catch { }
-    setStep(1); show(signupForm);
-    signupForm.name.focus({ preventScroll: true });
+    location.href = location.pathname + "#signup";
+    location.reload();
   }
   document.querySelectorAll(".newSignup").forEach(b => b.addEventListener("click", newSignup));
   try { localStorage.removeItem("df_lead"); } catch { }
