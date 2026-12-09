@@ -212,7 +212,9 @@
       }, "DF – Order request");
       lastOrder = order;
       setStep(3);
-      showResult("Order request received", `Thank you, ${lead.first}! Your order number is ${orderId}. Download your receipt below, and tap “Send order on WhatsApp” so our team can confirm pricing, fabric and delivery with you.`, order);
+      showResult(order.pay ? "Order confirmed" : "Order request received", order.pay
+        ? `Thank you, ${lead.first}! Your order number is ${orderId}. Download the receipt below or send it on WhatsApp.`
+        : `Thank you, ${lead.first}! Your order number is ${orderId}. Download your receipt below, and tap “Send order on WhatsApp” so our team can confirm pricing, fabric and delivery with you.`, order);
     } catch (x) { fail(f, x.message); }
     finally { busy(btn, false); }
   });
