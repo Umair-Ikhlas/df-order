@@ -10,6 +10,9 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 
+  const loadedAt = Date.now();
+  const isTouch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview/i.test(navigator.userAgent);
   const signupForm = $("#signupForm"), orderForm = $("#orderForm"), welcome = $("#welcome"), result = $("#result");
   let lead = null, products = [], lastOrder = null;
   const cats_on = new Set(); // empty = All
@@ -52,6 +55,20 @@
 
   // ---------- STEP 1: signup ----------
   $("#interestChips").innerHTML = INTERESTS.map(i => `<label class="chip"><input type="checkbox" name="interest" value="${esc(i)}">${esc(i)}</label>`).join("");
+  // style chips with a class (CSS :has() isn't supported on older iPhones/Android phones)
+  $("#interestChips").addEventListener("change", e => { const l = e.target.closest("label.chip"); if (l) l.classList.toggle("on", e.target.checked); });
+  $("#interestChips").addEventListener("focusin", e => { const l = e.target.closest("label.chip"); if (l) l.classList.add("focus"); });
+  $("#interestChips").addEventListener("focusout", e => { const l = e.target.closest("label.chip"); if (l) l.classList.remove("focus"); });
+  if (inApp) document.querySelectorAll(".inapp-tip").forEach(t => t.hidden = false);
+
+  // WhatsApp links: open reliably on phones and in Instagram/Facebook in-app browsers
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="https://wa.me/"]'); if (!a) return;
+    e.preventDefault();
+    const href = a.getAttribute("href");
+    if (isTouch || inApp) { location.href = href; return; }   // hands off to the WhatsApp app
+    const w = window.open(href, "_blank", "noopener"); if (!w) location.href = href;
+  });
 
   signupForm.addEventListener("submit", async e => {
     e.preventDefault();
@@ -62,7 +79,7 @@
     if (f.whatsapp.value && f.whatsapp.value.replace(/\D/g, "").length < 10) bad.push("whatsapp");
     bad.forEach(n => f[n].classList.add("invalid"));
     if (bad.length) return fail(f, "Please fill in the highlighted fields.");
-    if (f.company.value) return; // bot
+    if (Date.now() - loadedAt < 2500) return fail(f, "Please check your details and try again."); // bots submit instantly
 
     const [first, ...rest] = f.name.value.trim().split(/\s+/);
     const interests = [...f.querySelectorAll('input[name="interest"]:checked')].map(i => i.value);
@@ -329,6 +346,27 @@
     doc.setTextColor(...GOLD); doc.setFontSize(9);
     doc.text("Designer Furniture · Made to order in Pakistan", 40, H - 22);
     doc.setTextColor(255); doc.text("info@designerfurniturepk.com · 0300 8490911 · @designerfurniturepk", W - 40, H - 22, { align: "right" });
-    doc.save(`${o.orderId}-Designer-Furniture-Receipt.pdf`);
+    deliverPdf(doc, `${o.orderId}-Designer-Furniture-Receipt.pdf`);
+  }
+
+  // Phones: share sheet (save to Files / send on WhatsApp) → open PDF → plain download
+  function deliverPdf(doc, name) {
+    if (!isTouch && !inApp) { doc.save(name); return; }
+    const blob = doc.output("blob");
+    try {
+      const file = new File([blob], name, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name }).catch(err => { if (err.name !== "AbortError") openBlob(blob, name); });
+        return;
+      }
+    } catch { }
+    openBlob(blob, name);
+  }
+  function openBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    if (inApp) setTimeout(() => { location.href = url; }, 300);   // in-app browsers ignore downloads: show the PDF instead
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 })();

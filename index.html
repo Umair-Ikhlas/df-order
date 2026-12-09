@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <!-- HubSpot tracking (aWahid portal) — page views, traffic source and form attribution -->
 <script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/248235871.js"></script>
 </head>
@@ -65,7 +65,6 @@
     </fieldset>
     <label class="full-row">Anything specific in mind? <input name="message" maxlength="300" placeholder="e.g. 7-seater sofa in emerald velvet"></label>
     <label class="check"><input type="checkbox" name="consent" checked> Send me the catalogue and occasional updates on new pieces and offers</label>
-    <input type="text" name="company" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="err" hidden></p>
     <button class="btn" type="submit">Get the free catalogue</button>
     <p class="fine">We'll only contact you about Designer Furniture. No spam.</p>
@@ -85,6 +84,7 @@
       <p>Pick your pieces now and get an order receipt — our team will confirm pricing, fabric and delivery on WhatsApp. It's optional and there's no payment today.</p>
       <div class="actions"><button class="btn" id="startOrder" type="button">Choose my pieces</button><button class="link" id="notNow" type="button">Not now</button></div>
     </div>
+    <p class="inapp-tip" hidden>Tip: to save PDFs, open this page in Chrome or Safari (tap ⋯ or ⋮ → “Open in browser”).</p>
     <div class="restart"><button class="btn ghost newSignup" type="button">↺ Start a new signup</button></div>
   </section>
 
@@ -138,6 +138,7 @@
       <button class="btn ghost" id="orderLater" type="button" hidden>Choose my pieces</button>
       <a class="btn ghost" href="Designer-Furniture-Catalogue-2026.pdf" download>Catalogue (PDF)</a>
     </div>
+    <p class="inapp-tip" hidden>Tip: to save PDFs, open this page in Chrome or Safari (tap ⋯ or ⋮ → “Open in browser”).</p>
     <div class="restart"><button class="btn ghost newSignup" type="button">↺ Start a new signup</button></div>
   </section>
 </main>
@@ -148,6 +149,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
