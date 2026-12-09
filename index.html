@@ -8,11 +8,14 @@
 <meta property="og:title" content="Designer Furniture — 2026 Collection Catalogue">
 <meta property="og:description" content="Made-to-order furniture, hand-finished in Pakistan. Get the full catalogue free.">
 <meta property="og:image" content="img/P8.jpg">
-<link rel="icon" href="img/logo-dark.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <!-- HubSpot tracking (aWahid portal) — page views, traffic source and form attribution -->
 <script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/248235871.js"></script>
 </head>
@@ -82,6 +85,7 @@
       <p>Pick your pieces now and get an order receipt — our team will confirm pricing, fabric and delivery on WhatsApp. It's optional and there's no payment today.</p>
       <div class="actions"><button class="btn" id="startOrder" type="button">Choose my pieces</button><button class="link" id="notNow" type="button">Not now</button></div>
     </div>
+    <div class="restart"><button class="btn ghost newSignup" type="button">↺ Start a new signup</button></div>
   </section>
 
   <form id="orderForm" class="card" novalidate hidden>
@@ -107,6 +111,16 @@
       <label>Preferred delivery date<input name="deliveryDate" type="date"></label>
       <label class="full">Order notes<input name="notes" maxlength="500" placeholder="Room size, colours, timing…"></label>
     </div>
+    <fieldset class="pay">
+      <legend>Pricing &amp; payment <small>(optional — fill in if agreed)</small></legend>
+      <div class="grid four">
+        <label>Price (PKR)<input name="price" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Delivery charges (PKR)<input name="delivery" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Advance paid (PKR)<input name="advance" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Remaining (PKR)<input name="remaining" type="text" readonly tabindex="-1" placeholder="Auto"></label>
+      </div>
+      <p class="total" id="totalLine" hidden></p>
+    </fieldset>
     <p class="err" hidden></p>
     <button class="btn" type="submit">Send order request</button>
   </form>
@@ -124,6 +138,7 @@
       <button class="btn ghost" id="orderLater" type="button" hidden>Choose my pieces</button>
       <a class="btn ghost" href="Designer-Furniture-Catalogue-2026.pdf" download>Catalogue (PDF)</a>
     </div>
+    <div class="restart"><button class="btn ghost newSignup" type="button">↺ Start a new signup</button></div>
   </section>
 </main>
 
@@ -133,6 +148,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

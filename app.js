@@ -11,7 +11,8 @@
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 
   const signupForm = $("#signupForm"), orderForm = $("#orderForm"), welcome = $("#welcome"), result = $("#result");
-  let lead = null, products = [], cat = "All", lastOrder = null;
+  let lead = null, products = [], lastOrder = null;
+  const cats_on = new Set(); // empty = All
   const selected = new Map();
 
   // ---------- helpers ----------
@@ -19,7 +20,7 @@
   async function submitHubSpot(formId, fields, pageName) {
     const body = {
       fields: Object.entries(fields).filter(([, v]) => v !== undefined && v !== "").map(([name, value]) => ({ objectTypeId: "0-1", name, value: String(value) })),
-      context: { pageUri: location.href, pageName, ...(cookie("hubspotutk") ? { hutk: cookie("hubspotutk") } : {}) },
+      context: { pageUri: location.href.split("?")[0], pageName }, // no hutk: staff may submit several customers from one device
     };
     const r = await fetch(`https://api.hsforms.com/submissions/v3/integration/submit/${PORTAL}/${formId}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -75,8 +76,6 @@
         df_interests: interests.join(";"), message: f.message.value.trim(),
         brand_affiliation: "Designer Furniture", lifecyclestage: "lead",
       }, "DF – Catalogue signup");
-      store.set("df_lead", lead);
-      try { window._hsq && window._hsq.push(["identify", { email: lead.email }]); } catch { }
       openWelcome();
     } catch (x) { fail(f, x.message); }
     finally { busy(btn, false); }
@@ -106,20 +105,26 @@
     await catalogue;
     $("#who").textContent = `${lead.name} · ${lead.whatsapp}`;
     // open on the first category they said they're interested in
-    const first = lead.interests.find(i => products.some(p => p.category === i));
-    pickCat(first || "All");
+    cats_on.clear();
+    lead.interests.filter(i => products.some(p => p.category === i)).forEach(i => cats_on.add(i));
+    paintCats(); renderList();
     const minDate = new Date(); minDate.setDate(minDate.getDate() + 1);
     orderForm.deliveryDate.min = minDate.toISOString().slice(0, 10);
     show(orderForm);
   }
-  function pickCat(c) { cat = c; cats.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.c === c)); renderList(); }
-  cats.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) pickCat(b.dataset.c); });
+  function paintCats() { cats.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.c === "All" ? !cats_on.size : cats_on.has(x.dataset.c))); }
+  cats.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const c = b.dataset.c;
+    if (c === "All") cats_on.clear(); else if (cats_on.has(c)) cats_on.delete(c); else cats_on.add(c);
+    paintCats(); renderList();
+  });
   search.addEventListener("input", renderList);
   search.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
 
   function renderList() {
     const q = search.value.trim().toLowerCase();
-    const hits = products.filter(p => (cat === "All" || p.category === cat || q) &&
+    const hits = products.filter(p => (!cats_on.size || cats_on.has(p.category) || q) &&
       (!q || `${p.sku} ${p.name} ${p.category} ${p.specs}`.toLowerCase().includes(q)));
     plist.innerHTML = hits.length ? hits.map(p => `
       <li class="pitem${selected.has(p.sku) ? " on" : ""}" role="option" aria-selected="${selected.has(p.sku)}" tabindex="0" data-sku="${esc(p.sku)}">
@@ -161,6 +166,19 @@
   });
   selBox.addEventListener("click", e => { if (e.target.closest(".rm")) toggle(e.target.closest(".sitem").dataset.sku); });
 
+  const num = v => Math.max(0, Math.round(parseFloat(v) || 0));
+  const rs = n => "Rs " + n.toLocaleString("en-PK");
+  function calcPay() {
+    const f = orderForm, price = num(f.price.value), delivery = num(f.delivery.value), advance = num(f.advance.value);
+    const any = f.price.value !== "" || f.delivery.value !== "" || f.advance.value !== "";
+    const total = price + delivery, remaining = Math.max(0, total - advance);
+    f.remaining.value = any ? remaining.toLocaleString("en-PK") : "";
+    $("#totalLine").hidden = !any;
+    $("#totalLine").textContent = any ? `Total ${rs(total)} (price ${rs(price)} + delivery ${rs(delivery)}) · Advance ${rs(advance)} · Remaining ${rs(remaining)}` : "";
+    return any ? { price, delivery, total, advance, remaining } : null;
+  }
+  ["price", "delivery", "advance"].forEach(n => orderForm[n].addEventListener("input", calcPay));
+
   orderForm.addEventListener("submit", async e => {
     e.preventDefault();
     const f = orderForm; f.querySelector(".err").hidden = true; f.address.classList.remove("invalid");
@@ -175,10 +193,13 @@
       orderId, date: `${fmt(now)}, ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`,
       name: lead.name, email: lead.email, whatsapp: lead.whatsapp, city: lead.city, address: f.address.value.trim(),
       deliveryDate: f.deliveryDate.value ? fmt(new Date(f.deliveryDate.value + "T00:00")) : "", notes: f.notes.value.trim(), items,
+      pay: calcPay(),
     };
+    if (order.pay && order.pay.advance > order.pay.total && order.pay.total > 0) return fail(f, "Advance can't be more than the total (price + delivery).");
     const summary = [`${orderId} | ${order.date}`,
       ...items.map(i => `${i.sku} ${i.name} | ${i.size} | ${i.fabric || "As catalogue"} | Qty ${i.qty}`),
-      `Deliver to: ${order.address}, ${order.city}`, `Preferred delivery: ${order.deliveryDate || "To be confirmed"}`].join("\n");
+      `Deliver to: ${order.address}, ${order.city}`, `Preferred delivery: ${order.deliveryDate || "To be confirmed"}`,
+      order.pay ? `Price: ${rs(order.pay.price)} | Delivery: ${rs(order.pay.delivery)} | Total: ${rs(order.pay.total)} | Advance: ${rs(order.pay.advance)} | Remaining: ${rs(order.pay.remaining)}` : "Pricing: to be confirmed"].join("\n");
     const interests = [...new Set([...lead.interests, ...items.map(i => i.category)])].filter(i => INTERESTS.includes(i));
 
     const btn = f.querySelector('button[type="submit"]'); busy(btn, true, "Sending…");
@@ -213,24 +234,34 @@
       ${o.items.map(i => `<tr><td>${esc(i.sku)}</td><td>${esc(i.name)}</td><td>${esc(i.size)}</td><td>${esc(i.fabric || "As catalogue")}</td><td>${i.qty}</td></tr>`).join("")}
       </tbody></table>
       ${o.notes ? `<div class="meta"><div style="grid-column:1/-1"><span>Notes</span>${esc(o.notes)}</div></div>` : ""}
-      <div class="meta"><div style="grid-column:1/-1"><span>Pricing</span>Made to order — our team will confirm pricing on WhatsApp.</div></div>
+      ${o.pay ? `<table class="pay-t"><tbody>
+        <tr><td>Price</td><td>${rs(o.pay.price)}</td></tr>
+        <tr><td>Delivery charges</td><td>${rs(o.pay.delivery)}</td></tr>
+        <tr><td>Total</td><td>${rs(o.pay.total)}</td></tr>
+        <tr><td>Advance paid</td><td>${rs(o.pay.advance)}</td></tr>
+        <tr class="due"><td>Remaining balance</td><td>${rs(o.pay.remaining)}</td></tr></tbody></table>`
+      : `<div class="meta"><div style="grid-column:1/-1"><span>Pricing</span>Made to order — our team will confirm pricing on WhatsApp.</div></div>`}
     </div>` : "";
     if (o) $("#waOrder").href = waLink(`Hi Designer Furniture! I've placed order request ${o.orderId}:\n` +
       o.items.map(i => `• ${i.sku} ${i.name} — ${i.size}${i.fabric ? ", " + i.fabric : ""} × ${i.qty}`).join("\n") +
-      `\nDeliver to: ${o.address}, ${o.city}${o.deliveryDate ? "\nPreferred delivery: " + o.deliveryDate : ""}\nName: ${o.name}`);
+      `\nDeliver to: ${o.address}, ${o.city}${o.deliveryDate ? "\nPreferred delivery: " + o.deliveryDate : ""}` +
+      (o.pay ? `\nTotal: ${rs(o.pay.total)} · Advance: ${rs(o.pay.advance)} · Remaining: ${rs(o.pay.remaining)}` : "") + `\nName: ${o.name}`);
     show(result);
   }
   $("#dlBtn").addEventListener("click", () => lastOrder && downloadPdf(lastOrder));
   $("#orderLater").addEventListener("click", () => { setStep(2); startOrder(); });
 
-  // returning visitor: skip straight to step 2
-  const saved = store.get("df_lead");
-  if (saved && saved.email && new URLSearchParams(location.search).get("new") !== "1") {
-    lead = saved;
-    ["name", "email", "city"].forEach(k => signupForm[k].value = saved[k] || "");
-    signupForm.whatsapp.value = saved.whatsapp || "";
-    openWelcome(false);
+  // "Start a new signup": wipe everything and go back to step 1 (for staff entering several customers)
+  function newSignup() {
+    lead = null; lastOrder = null; selected.clear(); cats_on.clear();
+    signupForm.reset(); orderForm.reset(); calcPay(); renderSelected();
+    document.querySelectorAll(".err").forEach(x => x.hidden = true);
+    try { localStorage.removeItem("df_lead"); } catch { }
+    setStep(1); show(signupForm);
+    signupForm.name.focus({ preventScroll: true });
   }
+  document.querySelectorAll(".newSignup").forEach(b => b.addEventListener("click", newSignup));
+  try { localStorage.removeItem("df_lead"); } catch { }
 
   document.querySelector(".hero .btn").addEventListener("click", e => {
     const v = [signupForm, welcome, orderForm, result].find(x => !x.hidden);
@@ -267,10 +298,26 @@
     });
     y = doc.lastAutoTable.finalY + 24;
     if (o.notes) { y += kv("Notes", o.notes, 40, y, W - 80) + 18; }
+    if (o.pay) {
+      const pr = n => "Rs " + n.toLocaleString("en-PK");
+      doc.autoTable({
+        startY: y, margin: { left: W - 40 - 260, right: 40 }, tableWidth: 260, theme: "plain",
+        body: [["Price", pr(o.pay.price)], ["Delivery charges", pr(o.pay.delivery)], ["Total", pr(o.pay.total)], ["Advance paid", pr(o.pay.advance)], ["Remaining balance", pr(o.pay.remaining)]],
+        styles: { font: "helvetica", fontSize: 10, cellPadding: 5, textColor: 30 },
+        columnStyles: { 1: { halign: "right", fontStyle: "bold" } },
+        didParseCell: d => { if (d.row.index === 4) { d.cell.styles.fillColor = G; d.cell.styles.textColor = 255; d.cell.styles.fontStyle = "bold"; } if (d.row.index === 2) d.cell.styles.fontStyle = "bold"; }
+      });
+      y = doc.lastAutoTable.finalY + 18;
+    }
     doc.setFillColor(251, 246, 236); doc.roundedRect(40, y, W - 80, 46, 4, 4, "F");
     doc.setTextColor(...G); doc.setFontSize(10);
-    doc.text("Every piece is made to order. Our team will contact you on WhatsApp to confirm", 52, y + 19);
-    doc.text("pricing, fabric, finish and delivery before production begins.", 52, y + 34);
+    if (o.pay) {
+      doc.text("Thank you for your order. Every piece is made to order — production begins once", 52, y + 19);
+      doc.text("fabric, finish and details are confirmed with our team on WhatsApp.", 52, y + 34);
+    } else {
+      doc.text("Every piece is made to order. Our team will contact you on WhatsApp to confirm", 52, y + 19);
+      doc.text("pricing, fabric, finish and delivery before production begins.", 52, y + 34);
+    }
     const H = doc.internal.pageSize.getHeight();
     doc.setFillColor(...G); doc.rect(0, H - 50, W, 50, "F");
     doc.setTextColor(...GOLD); doc.setFontSize(9);
