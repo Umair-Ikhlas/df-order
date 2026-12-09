@@ -3,76 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Order Request | Designer Furniture</title>
-<meta name="description" content="Request your made-to-order furniture from Designer Furniture, or sign up for updates on new pieces.">
+<title>Get the 2026 Collection Catalogue | Designer Furniture</title>
+<meta name="description" content="Download the Designer Furniture 2026 catalogue — made-to-order sofas, chairs, dining, bedroom and consoles, built on solid wood frames and hand-finished in Pakistan.">
+<meta property="og:title" content="Designer Furniture — 2026 Collection Catalogue">
+<meta property="og:description" content="Made-to-order furniture, hand-finished in Pakistan. Get the full catalogue free.">
+<meta property="og:image" content="img/P8.jpg">
 <link rel="icon" href="img/logo-dark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<!-- HubSpot tracking (aWahid portal) — page views, traffic source and form attribution -->
+<script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/248235871.js"></script>
 </head>
 <body>
 <header class="hero">
-  <div class="wrap hero-in">
+  <div class="wrap top">
     <img src="img/logo-dark.png" alt="Designer Furniture — Design your comfort" class="logo">
-    <p class="eyebrow">Collection 2026</p>
+    <a class="wa-top" href="https://wa.me/923008490911" target="_blank" rel="noopener">WhatsApp 0300 8490911</a>
   </div>
-  <div class="wrap">
-    <h1>Crafted to <em>live with.</em></h1>
-    <p class="lead">Pick the pieces you love and send us your order request. Every piece is made to order — our team will confirm pricing, fabric and delivery with you on WhatsApp.</p>
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Collection 2026 · Made to order</p>
+      <h1>Furniture crafted to <em>live with.</em></h1>
+      <p class="lead">Get our full 2026 catalogue free — sofas, accent chairs, dining, bedroom and consoles. Every piece is built on a solid wood frame, hand-finished in high-gloss lacquer and detailed in brass and gold.</p>
+      <ul class="usp">
+        <li>Solid wood frames</li><li>Choose your fabric &amp; finish</li><li>Made to order in Pakistan</li>
+      </ul>
+      <a href="#signup" class="btn gold">Get the free catalogue</a>
+    </div>
+    <div class="mosaic" aria-hidden="true">
+      <img src="img/P8.jpg" alt=""><img src="img/P4.jpg" alt=""><img src="img/P5.jpg" alt=""><img src="img/P15.jpg" alt="">
+    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <!-- ORDER FORM -->
-  <form id="orderForm" class="card" novalidate>
-    <div class="intent" role="radiogroup" aria-label="What would you like to do?">
-      <label class="intent-opt"><input type="radio" name="intent" value="order" checked><span><strong>Place an order request</strong><small>Choose pieces and get a receipt</small></span></label>
-      <label class="intent-opt"><input type="radio" name="intent" value="signup"><span><strong>Just sign up</strong><small>Not buying yet — keep me updated</small></span></label>
-    </div>
+  <ol class="steps" aria-label="Progress">
+    <li class="on" data-step="1"><span>1</span>Sign up</li>
+    <li data-step="2"><span>2</span>Choose pieces <small>(optional)</small></li>
+    <li data-step="3"><span>3</span>Receipt</li>
+  </ol>
 
-    <h2>Your details</h2>
+  <!-- STEP 1: LEAD SIGNUP (required) -->
+  <form id="signupForm" class="card" novalidate>
+    <span id="signup" class="anchor"></span>
+    <h2>Get the 2026 catalogue</h2>
+    <p class="sub">Tell us a little about you and we'll send the catalogue to your inbox — plus first access to new pieces and offers.</p>
     <div class="grid">
       <label>Full name *<input name="name" autocomplete="name" required maxlength="80"></label>
       <label>Email *<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
       <label>WhatsApp number *<input name="whatsapp" type="tel" autocomplete="tel" placeholder="03XX XXXXXXX" required maxlength="20"></label>
       <label>City *<input name="city" autocomplete="address-level2" required maxlength="60"></label>
-      <label class="full order-only">Delivery address *<textarea name="address" rows="2" autocomplete="street-address" maxlength="300"></textarea></label>
     </div>
-
-    <section class="order-only">
-      <h2>Choose your pieces</h2>
-      <div class="picker" id="picker">
-        <div class="picker-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
-          <input id="search" type="search" placeholder="Search sofa, bed, console, P8…" autocomplete="off" aria-label="Search products">
-        </div>
-        <div class="chips" id="cats"></div>
-        <ul class="plist" id="plist" role="listbox" aria-multiselectable="true"></ul>
-      </div>
-
-      <h3 class="sel-title">Selected pieces <span id="selCount">0</span></h3>
-      <div id="selected" class="selected"><p class="empty">No pieces selected yet — tick items above.</p></div>
-
-      <div class="grid">
-        <label>Preferred delivery date<input name="deliveryDate" type="date"></label>
-        <label class="full">Order notes<textarea name="notes" rows="3" maxlength="1000" placeholder="Anything else? Colours, room size, timing…"></textarea></label>
-      </div>
-    </section>
-
-    <section class="signup-only" hidden>
-      <div class="grid"><label class="full">What are you interested in? (optional)<textarea name="interest" rows="2" maxlength="500" placeholder="e.g. a dining set for 8, bedroom furniture…"></textarea></label></div>
-    </section>
-
-    <label class="check"><input type="checkbox" name="updates" checked> Email me about new pieces and offers</label>
+    <fieldset>
+      <legend>What are you shopping for?</legend>
+      <div class="chips" id="interestChips"></div>
+    </fieldset>
+    <div class="grid">
+      <label>When are you planning to buy?
+        <select name="timeline">
+          <option value="">Select…</option><option>This month</option><option>1–3 months</option><option>3–6 months</option><option>Just browsing</option>
+        </select>
+      </label>
+      <label>Anything specific in mind? <input name="message" maxlength="300" placeholder="e.g. 7-seater sofa in emerald velvet"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="consent" checked> Send me the catalogue and occasional updates on new pieces and offers</label>
     <input type="text" name="company" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-
-    <p class="err" id="err" role="alert" hidden></p>
-    <button class="btn" id="submitBtn" type="submit">Send order request</button>
-    <p class="fine">By submitting you agree that Designer Furniture may contact you about your request by email and WhatsApp.</p>
+    <p class="err" hidden></p>
+    <button class="btn" type="submit">Get the free catalogue</button>
+    <p class="fine">We'll only contact you about Designer Furniture. No spam.</p>
   </form>
 
-  <!-- RESULT -->
+  <!-- STEP 2: WELCOME + OPTIONAL ORDER -->
+  <section id="welcome" class="card welcome" hidden>
+    <div class="tick">✓</div>
+    <h2 id="welcomeTitle">You're in!</h2>
+    <p>Your 2026 catalogue is ready. We've also emailed you a copy.</p>
+    <div class="actions">
+      <a class="btn gold" href="Designer-Furniture-Catalogue-2026.pdf" download id="catBtn">Download the catalogue (PDF)</a>
+      <a class="btn ghost" id="waChat" target="_blank" rel="noopener">Chat with us on WhatsApp</a>
+    </div>
+    <div class="next">
+      <h3>Already know what you want?</h3>
+      <p>Pick your pieces now and get an order receipt — our team will confirm pricing, fabric and delivery on WhatsApp. It's optional and there's no payment today.</p>
+      <div class="actions"><button class="btn" id="startOrder" type="button">Choose my pieces</button><button class="link" id="notNow" type="button">Not now</button></div>
+    </div>
+  </section>
+
+  <form id="orderForm" class="card" novalidate hidden>
+    <h2>Choose your pieces</h2>
+    <p class="sub">Ordering as <b id="who"></b> · <button type="button" class="link" id="editDetails">change</button></p>
+    <div class="picker">
+      <div class="picker-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+        <input id="search" type="search" placeholder="Search sofa, bed, console, P8…" autocomplete="off" aria-label="Search products">
+      </div>
+      <div class="chips cats" id="cats"></div>
+      <ul class="plist" id="plist" role="listbox" aria-multiselectable="true"></ul>
+    </div>
+    <h3 class="sel-title">Selected pieces <span id="selCount">0</span></h3>
+    <div id="selected" class="selected"><p class="empty">No pieces selected yet — tick items above.</p></div>
+    <div class="grid">
+      <label class="full">Delivery address *<textarea name="address" rows="2" autocomplete="street-address" maxlength="300"></textarea></label>
+      <label>Preferred delivery date<input name="deliveryDate" type="date"></label>
+      <label>Order notes<input name="notes" maxlength="500" placeholder="Room size, colours, timing…"></label>
+    </div>
+    <p class="err" hidden></p>
+    <button class="btn" type="submit">Send order request</button>
+  </form>
+
+  <!-- STEP 3: RECEIPT / THANK YOU -->
   <section id="result" class="card result" hidden>
     <div class="tick">✓</div>
     <h2 id="resTitle"></h2>
@@ -80,7 +121,8 @@
     <div id="receiptBox"></div>
     <div class="actions">
       <button class="btn" id="dlBtn" type="button" hidden>Download receipt (PDF)</button>
-      <button class="btn ghost" id="againBtn" type="button">Back to form</button>
+      <a class="btn gold" id="waOrder" target="_blank" rel="noopener" hidden>Send order on WhatsApp</a>
+      <a class="btn ghost" href="Designer-Furniture-Catalogue-2026.pdf" download>Catalogue (PDF)</a>
     </div>
   </section>
 </main>

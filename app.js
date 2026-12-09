@@ -1,47 +1,125 @@
 (() => {
-  const API = "https://designerfurniturepk.com/df-api";
+  // ---- HubSpot (aWahid portal) — public form endpoints, no secret keys needed ----
+  const PORTAL = "248235871";
+  const FORM_SIGNUP = "2c4c83e8-3d2d-4d78-b9b8-838aa6b510c7"; // DF – Lead Signup
+  const FORM_ORDER = "2a9d0a78-e157-4c36-8bcd-98a0485fd003";  // DF – Order Request
+  const WA = "923008490911";
+  const INTERESTS = ["Sofas", "Accent Chairs", "Coffee & Side Tables", "Dining", "Bedroom", "Consoles", "Full home / interior project"];
+
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 
-  const form = $("#orderForm"), plist = $("#plist"), search = $("#search"), cats = $("#cats");
-  const selBox = $("#selected"), selCount = $("#selCount"), errBox = $("#err"), btn = $("#submitBtn");
-  let products = [], cat = "All", lastReceipt = null;
-  const selected = new Map(); // sku -> {qty,size,fabric}
+  const signupForm = $("#signupForm"), orderForm = $("#orderForm"), welcome = $("#welcome"), result = $("#result");
+  let lead = null, products = [], cat = "All", lastOrder = null;
+  const selected = new Map();
 
-  // ---------- receipt-only view (link from email) ----------
-  const params = new URLSearchParams(location.search);
-  if (params.get("r")) {
-    form.hidden = true;
-    fetch(`${API}/receipt.php?t=${encodeURIComponent(params.get("r"))}`)
-      .then(r => r.json())
-      .then(d => {
-        if (!d.ok) throw new Error(d.error || "Receipt not found");
-        showResult(d.order, true);
-      })
-      .catch(e => { showMessage("Receipt not found", "This receipt link is invalid or has expired. Please contact info@designerfurniturepk.com."); });
+  // ---------- helpers ----------
+  function cookie(n) { return (document.cookie.match("(^|;)\\s*" + n + "=([^;]+)") || [])[2]; }
+  async function submitHubSpot(formId, fields, pageName) {
+    const body = {
+      fields: Object.entries(fields).filter(([, v]) => v !== undefined && v !== "").map(([name, value]) => ({ objectTypeId: "0-1", name, value: String(value) })),
+      context: { pageUri: location.href, pageName, ...(cookie("hubspotutk") ? { hutk: cookie("hubspotutk") } : {}) },
+    };
+    const r = await fetch(`https://api.hsforms.com/submissions/v3/integration/submit/${PORTAL}/${formId}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      const msg = (d.errors || []).map(e => e.message).join(" ") || "";
+      throw new Error(/email/i.test(msg) ? "Please check your email address." : "Something went wrong. Please try again or WhatsApp us on 0300 8490911.");
+    }
   }
+  function normPhone(v) {
+    let d = String(v).replace(/\D/g, "");
+    if (d.length === 11 && d[0] === "0") d = "92" + d.slice(1);
+    return "+" + d;
+  }
+  function setStep(n) {
+    document.querySelectorAll(".steps li").forEach(li => {
+      const s = +li.dataset.step; li.classList.toggle("on", s === n); li.classList.toggle("done", s < n);
+    });
+  }
+  function show(el, scroll = true) {
+    [signupForm, welcome, orderForm, result].forEach(x => x.hidden = x !== el);
+    if (scroll) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function fail(form, m) { const e = form.querySelector(".err"); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.textContent; btn.textContent = label; } else btn.textContent = btn.dataset.l || btn.textContent; }
+  const waLink = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 
-  // ---------- catalog ----------
-  fetch("products.json").then(r => r.json()).then(list => {
+  // ---------- STEP 1: signup ----------
+  $("#interestChips").innerHTML = INTERESTS.map(i => `<label class="chip"><input type="checkbox" name="interest" value="${esc(i)}">${esc(i)}</label>`).join("");
+
+  signupForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = signupForm, err = f.querySelector(".err"); err.hidden = true;
+    f.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
+    const bad = ["name", "email", "whatsapp", "city"].filter(n => !f[n].value.trim());
+    if (f.email.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) bad.push("email");
+    if (f.whatsapp.value && f.whatsapp.value.replace(/\D/g, "").length < 10) bad.push("whatsapp");
+    bad.forEach(n => f[n].classList.add("invalid"));
+    if (bad.length) return fail(f, "Please fill in the highlighted fields.");
+    if (f.company.value) return; // bot
+
+    const [first, ...rest] = f.name.value.trim().split(/\s+/);
+    const interests = [...f.querySelectorAll('input[name="interest"]:checked')].map(i => i.value);
+    lead = {
+      name: f.name.value.trim(), first, last: rest.join(" "), email: f.email.value.trim().toLowerCase(),
+      whatsapp: normPhone(f.whatsapp.value), city: f.city.value.trim(), interests, timeline: f.timeline.value,
+    };
+    const btn = f.querySelector('button[type="submit"]'); busy(btn, true, "Sending…");
+    try {
+      await submitHubSpot(FORM_SIGNUP, {
+        email: lead.email, firstname: lead.first, lastname: lead.last, mobilephone: lead.whatsapp, city: lead.city,
+        df_interests: interests.join(";"), df_buying_timeline: lead.timeline, message: f.message.value.trim(),
+        brand_affiliation: "Designer Furniture", lifecyclestage: "lead",
+      }, "DF – Catalogue signup");
+      store.set("df_lead", lead);
+      try { window._hsq && window._hsq.push(["identify", { email: lead.email }]); } catch { }
+      openWelcome();
+    } catch (x) { fail(f, x.message); }
+    finally { busy(btn, false); }
+  });
+
+  function openWelcome(scroll = true) {
+    $("#welcomeTitle").textContent = `You're in, ${lead.first}!`;
+    $("#waChat").href = waLink(`Hi Designer Furniture! I'm ${lead.name} from ${lead.city}. I just downloaded your 2026 catalogue${lead.interests.length ? " and I'm interested in " + lead.interests.join(", ") : ""}.`);
+    setStep(2); show(welcome, scroll);
+  }
+  $("#notNow").addEventListener("click", () => {
+    setStep(2);
+    showResult(`Thank you, ${lead.first}!`, "Your catalogue is ready to download. Whenever you're ready to order, come back to this page or message us on WhatsApp — we're happy to help with fabrics, finishes and sizes.");
+  });
+  $("#startOrder").addEventListener("click", startOrder);
+  $("#editDetails").addEventListener("click", () => { setStep(1); show(signupForm); });
+
+  // ---------- STEP 2: optional order ----------
+  const plist = $("#plist"), search = $("#search"), cats = $("#cats"), selBox = $("#selected"), selCount = $("#selCount");
+  const catalogue = fetch("products.json").then(r => r.json()).then(list => {
     products = list;
     const cs = ["All", ...new Set(list.map(p => p.category))];
     cats.innerHTML = cs.map(c => `<button type="button" class="chip${c === "All" ? " on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
-    renderList();
   });
 
-  cats.addEventListener("click", e => {
-    const b = e.target.closest(".chip"); if (!b) return;
-    cat = b.dataset.c;
-    cats.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
-    renderList();
-  });
+  async function startOrder() {
+    await catalogue;
+    $("#who").textContent = `${lead.name} · ${lead.whatsapp}`;
+    // open on the first category they said they're interested in
+    const first = lead.interests.find(i => products.some(p => p.category === i));
+    pickCat(first || "All");
+    const minDate = new Date(); minDate.setDate(minDate.getDate() + 1);
+    orderForm.deliveryDate.min = minDate.toISOString().slice(0, 10);
+    show(orderForm);
+  }
+  function pickCat(c) { cat = c; cats.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.c === c)); renderList(); }
+  cats.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) pickCat(b.dataset.c); });
   search.addEventListener("input", renderList);
   search.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
 
   function renderList() {
     const q = search.value.trim().toLowerCase();
-    const hits = products.filter(p =>
-      (cat === "All" || p.category === cat) &&
+    const hits = products.filter(p => (cat === "All" || p.category === cat || q) &&
       (!q || `${p.sku} ${p.name} ${p.category} ${p.specs}`.toLowerCase().includes(q)));
     plist.innerHTML = hits.length ? hits.map(p => `
       <li class="pitem${selected.has(p.sku) ? " on" : ""}" role="option" aria-selected="${selected.has(p.sku)}" tabindex="0" data-sku="${esc(p.sku)}">
@@ -83,65 +161,45 @@
   });
   selBox.addEventListener("click", e => { if (e.target.closest(".rm")) toggle(e.target.closest(".sitem").dataset.sku); });
 
-  // ---------- intent toggle ----------
-  const today = new Date(); today.setDate(today.getDate() + 1);
-  form.deliveryDate.min = today.toISOString().slice(0, 10);
-  form.addEventListener("change", e => { if (e.target.name === "intent") setIntent(); });
-  function setIntent() {
-    const order = form.intent.value === "order";
-    document.querySelectorAll(".order-only").forEach(el => el.hidden = !order);
-    document.querySelectorAll(".signup-only").forEach(el => el.hidden = order);
-    btn.textContent = order ? "Send order request" : "Sign me up";
-  }
-  setIntent();
-
-  // ---------- submit ----------
-  form.addEventListener("submit", async e => {
+  orderForm.addEventListener("submit", async e => {
     e.preventDefault();
-    errBox.hidden = true;
-    form.querySelectorAll(".invalid").forEach(x => x.classList.remove("invalid"));
-    const order = form.intent.value === "order";
-    const need = ["name", "email", "whatsapp", "city"].concat(order ? ["address"] : []);
-    const bad = need.filter(n => !form[n].value.trim());
-    if (form.email.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim())) bad.push("email");
-    if (form.whatsapp.value && form.whatsapp.value.replace(/\D/g, "").length < 10) bad.push("whatsapp");
-    bad.forEach(n => form[n].classList.add("invalid"));
-    if (bad.length) return fail("Please fill in the highlighted fields.");
-    if (order && !selected.size) return fail("Please choose at least one piece, or pick “Just sign up”.");
+    const f = orderForm; f.querySelector(".err").hidden = true; f.address.classList.remove("invalid");
+    if (!selected.size) return fail(f, "Please choose at least one piece.");
+    if (!f.address.value.trim()) { f.address.classList.add("invalid"); return fail(f, "Please add your delivery address."); }
 
-    const payload = {
-      intent: form.intent.value,
-      name: form.name.value.trim(), email: form.email.value.trim(), whatsapp: form.whatsapp.value.trim(),
-      city: form.city.value.trim(), address: form.address.value.trim(),
-      deliveryDate: form.deliveryDate.value, notes: form.notes.value.trim(), interest: form.interest.value.trim(),
-      updates: form.updates.checked, company: form.company.value,
-      items: order ? [...selected].map(([sku, v]) => ({ sku, qty: v.qty, size: v.size, fabric: v.fabric.trim() })) : []
+    const now = new Date(), pad = n => String(n).padStart(2, "0");
+    const orderId = `DF-${String(now.getFullYear()).slice(2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const items = [...selected].map(([sku, v]) => { const p = products.find(x => x.sku === sku); return { sku, name: p.name, category: p.category, size: v.size, qty: v.qty, fabric: v.fabric.trim() }; });
+    const fmt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const order = {
+      orderId, date: `${fmt(now)}, ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`,
+      name: lead.name, email: lead.email, whatsapp: lead.whatsapp, city: lead.city, address: f.address.value.trim(),
+      deliveryDate: f.deliveryDate.value ? fmt(new Date(f.deliveryDate.value + "T00:00")) : "", notes: f.notes.value.trim(), items,
     };
-    btn.disabled = true; const label = btn.textContent; btn.textContent = "Sending…";
-    try {
-      const r = await fetch(`${API}/order.php`, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(payload) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.ok) throw new Error(d.error || "Something went wrong. Please try again or WhatsApp us on 0300 8490911.");
-      if (d.type === "order") showResult(d.order, false);
-      else showMessage(`Welcome, ${payload.name.split(" ")[0]}!`, `You're on the list. We've sent a welcome email to ${payload.email} — and we'll keep you posted on new pieces and offers.`);
-    } catch (err) { fail(err.message); }
-    finally { btn.disabled = false; btn.textContent = label; }
-  });
-  function fail(m) { errBox.textContent = m; errBox.hidden = false; errBox.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    const summary = [`${orderId} | ${order.date}`,
+      ...items.map(i => `${i.sku} ${i.name} | ${i.size} | ${i.fabric || "As catalogue"} | Qty ${i.qty}`),
+      `Deliver to: ${order.address}, ${order.city}`, `Preferred delivery: ${order.deliveryDate || "To be confirmed"}`].join("\n");
+    const interests = [...new Set([...lead.interests, ...items.map(i => i.category)])].filter(i => INTERESTS.includes(i));
 
-  // ---------- result + receipt ----------
-  function showMessage(title, text) {
-    form.hidden = true; $("#result").hidden = false;
+    const btn = f.querySelector('button[type="submit"]'); busy(btn, true, "Sending…");
+    try {
+      await submitHubSpot(FORM_ORDER, {
+        email: lead.email, firstname: lead.first, lastname: lead.last, mobilephone: lead.whatsapp, city: lead.city,
+        address: order.address, df_last_order: summary, df_interests: interests.join(";"), message: order.notes,
+        brand_affiliation: "Designer Furniture", lifecyclestage: "customer",
+      }, "DF – Order request");
+      lastOrder = order;
+      setStep(3);
+      showResult("Order request received", `Thank you, ${lead.first}! Your order number is ${orderId}. Download your receipt below, and tap “Send order on WhatsApp” so our team can confirm pricing, fabric and delivery with you.`, order);
+    } catch (x) { fail(f, x.message); }
+    finally { busy(btn, false); }
+  });
+
+  // ---------- STEP 3: result / receipt ----------
+  function showResult(title, text, o) {
     $("#resTitle").textContent = title; $("#resText").textContent = text;
-    $("#receiptBox").innerHTML = ""; $("#dlBtn").hidden = true;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-  function showResult(o, fromLink) {
-    lastReceipt = o;
-    showMessage(fromLink ? `Order ${o.orderId}` : "Order request received", fromLink
-      ? "Here is your order receipt. Download a PDF copy below."
-      : `Thank you, ${o.name.split(" ")[0]}! Your order number is ${o.orderId}. A copy of this receipt has been emailed to ${o.email}. Our team will contact you on WhatsApp to confirm pricing and details.`);
-    $("#receiptBox").innerHTML = `<div class="rcpt">
+    $("#dlBtn").hidden = !o; $("#waOrder").hidden = !o;
+    $("#receiptBox").innerHTML = o ? `<div class="rcpt">
       <div class="rcpt-h"><span>Order <b>${esc(o.orderId)}</b></span><span>${esc(o.date)}</span></div>
       <div class="meta">
         <div><span>Name</span>${esc(o.name)}</div><div><span>WhatsApp</span>${esc(o.whatsapp)}</div>
@@ -153,14 +211,27 @@
       </tbody></table>
       ${o.notes ? `<div class="meta"><div style="grid-column:1/-1"><span>Notes</span>${esc(o.notes)}</div></div>` : ""}
       <div class="meta"><div style="grid-column:1/-1"><span>Pricing</span>Made to order — our team will confirm pricing on WhatsApp.</div></div>
-    </div>`;
-    $("#dlBtn").hidden = false;
+    </div>` : "";
+    if (o) $("#waOrder").href = waLink(`Hi Designer Furniture! I've placed order request ${o.orderId}:\n` +
+      o.items.map(i => `• ${i.sku} ${i.name} — ${i.size}${i.fabric ? ", " + i.fabric : ""} × ${i.qty}`).join("\n") +
+      `\nDeliver to: ${o.address}, ${o.city}${o.deliveryDate ? "\nPreferred delivery: " + o.deliveryDate : ""}\nName: ${o.name}`);
+    show(result);
   }
-  $("#againBtn").addEventListener("click", () => {
-    if (params.get("r")) { location.href = location.pathname; return; }
-    $("#result").hidden = true; form.hidden = false; form.reset(); selected.clear(); renderList(); renderSelected(); setIntent();
+  $("#dlBtn").addEventListener("click", () => lastOrder && downloadPdf(lastOrder));
+
+  // returning visitor: skip straight to step 2
+  const saved = store.get("df_lead");
+  if (saved && saved.email && new URLSearchParams(location.search).get("new") !== "1") {
+    lead = saved;
+    ["name", "email", "city"].forEach(k => signupForm[k].value = saved[k] || "");
+    signupForm.whatsapp.value = saved.whatsapp || "";
+    openWelcome(false);
+  }
+
+  document.querySelector(".hero .btn").addEventListener("click", e => {
+    const v = [signupForm, welcome, orderForm, result].find(x => !x.hidden);
+    if (v) { e.preventDefault(); v.scrollIntoView({ behavior: "smooth", block: "start" }); }
   });
-  $("#dlBtn").addEventListener("click", () => lastReceipt && downloadPdf(lastReceipt));
 
   let logoData = null;
   fetch("img/logo-dark.png").then(r => r.blob()).then(b => { const fr = new FileReader(); fr.onload = () => logoData = fr.result; fr.readAsDataURL(b); });
@@ -173,16 +244,14 @@
     if (logoData) doc.addImage(logoData, "PNG", 40, 24, 170, 62);
     doc.setTextColor(...GOLD); doc.setFont("times", "bold"); doc.setFontSize(11);
     doc.text("ORDER RECEIPT", W - 40, 46, { align: "right" });
-    doc.setTextColor(255); doc.setFontSize(20); doc.text(o.orderId, W - 40, 72, { align: "right" });
+    doc.setTextColor(255); doc.setFontSize(18); doc.text(o.orderId, W - 40, 72, { align: "right" });
     doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(o.date, W - 40, 90, { align: "right" });
 
-    doc.setTextColor(30); doc.setFontSize(10);
     let y = 140;
     const kv = (k, v, x, yy, w) => { doc.setTextColor(120); doc.setFontSize(8); doc.text(k.toUpperCase(), x, yy); doc.setTextColor(30); doc.setFontSize(10.5); const lines = doc.splitTextToSize(v || "-", w); doc.text(lines, x, yy + 14); return lines.length * 13; };
     kv("Customer", o.name, 40, y, 240); kv("WhatsApp", o.whatsapp, 320, y, 230);
     y += 38; kv("Email", o.email, 40, y, 240); kv("Preferred delivery", o.deliveryDate || "To be confirmed", 320, y, 230);
     y += 38; y += kv("Delivery address", `${o.address}, ${o.city}`, 40, y, W - 80) + 18;
-
     doc.autoTable({
       startY: y, margin: { left: 40, right: 40 },
       head: [["Ref", "Piece", "Size / option", "Fabric / colour", "Qty"]],
