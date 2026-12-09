@@ -1,0 +1,6 @@
+{
+  "name": "df-order-api",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "dependencies": { "nodemailer": "^6.9.14" }
+}
