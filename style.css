@@ -144,3 +144,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);bo
 
 .inapp-tip{font-size:13px;color:var(--muted);background:#fbf6ec;border-radius:8px;padding:8px 12px;margin:14px 0 0}
 .btn,.chip,.pitem,.link{touch-action:manipulation}
+
+.btn.wa{background:#25d366;color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:16px;padding:15px 24px}
+.btn.wa:hover{background:#1ebe5a}
+.btn.wa svg{width:22px;height:22px;fill:#fff}

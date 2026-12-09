@@ -101,7 +101,7 @@
 
   function openWelcome(scroll = true) {
     $("#welcomeTitle").textContent = `You're in, ${lead.first}!`;
-    $("#waChat").href = waLink(`Hi Designer Furniture! I'm ${lead.name} from ${lead.city}. I just downloaded your 2026 catalogue${lead.interests.length ? " and I'm interested in " + lead.interests.join(", ") : ""}.`);
+    $("#waChat").href = waLink(`Hi Designer Furniture! Please send me the 2026 catalogue.\nName: ${lead.name}\nCity: ${lead.city}${lead.interests.length ? "\nInterested in: " + lead.interests.join(", ") : ""}`);
     setStep(2); show(welcome, scroll);
   }
   $("#notNow").addEventListener("click", () => {
