@@ -1,0 +1,192 @@
+[
+ {
+  "sku": "P8",
+  "name": "Sofa Set",
+  "category": "Sofas",
+  "sizes": [
+   "2 Seater — W 5'-6\" × D 2'-10\" × H 3'-0\"",
+   "3 Seater — W 7'-2\" × D 2'-10\" × H 3'-0\"",
+   "Full set (2 + 3 Seater)",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Beige Chogath / Jaguar · Base: Brass Strip",
+  "img": "img/P8.jpg"
+ },
+ {
+  "sku": "P13-6",
+  "name": "Sofa",
+  "category": "Sofas",
+  "sizes": [
+   "W 6'-6\" × D 2'-10\" × H 2'-8\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Mint Green Chogath / Jaguar",
+  "img": "img/P13-6.jpg"
+ },
+ {
+  "sku": "P9-3",
+  "name": "Sofa (Single Seater)",
+  "category": "Sofas",
+  "sizes": [
+   "W 2'-4\" × D 2'-2\" × H 3'-0\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Sky Blue Chogath / Jaguar · Base: Brass Strip",
+  "img": "img/P9-3.jpg"
+ },
+ {
+  "sku": "P1",
+  "name": "Accent Chairs",
+  "category": "Accent Chairs",
+  "sizes": [
+   "W 2'-2\" × D 2'-2\" × H 3'-0\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Beige Velvet · Finish: Dull Gold High Gloss",
+  "img": "img/P1.jpg"
+ },
+ {
+  "sku": "P2",
+  "name": "Accent Chair",
+  "category": "Accent Chairs",
+  "sizes": [
+   "W 2'-4\" × D 2'-3\" × H 3'-0\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Outer Frame: MS · Fabric: Off-white Booklet · Finish: Gold High Gloss · Arm: Dark Brown Polish",
+  "img": "img/P2.jpg"
+ },
+ {
+  "sku": "P4",
+  "name": "Accent Chair",
+  "category": "Accent Chairs",
+  "sizes": [
+   "W 2'-3\" × D 2'-4\" × H 3'-3\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Off-white Booklet · Finish: Antique Gold High Gloss · Base: Brass Strip",
+  "img": "img/P4.jpg"
+ },
+ {
+  "sku": "P11",
+  "name": "Accent Chair",
+  "category": "Accent Chairs",
+  "sizes": [
+   "W 2'-0\" × D 2'-2\" × H 3'-3\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Silver Grey Chogath / Jaguar · Finish: Silver Grey High Gloss",
+  "img": "img/P11.jpg"
+ },
+ {
+  "sku": "P9",
+  "name": "Coffee Table",
+  "category": "Coffee & Side Tables",
+  "sizes": [
+   "W 3'-6\" × D 3'-6\" × H 1'-6\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Top: Marbleized Deco High Gloss with Brass Strips · Base: Black Deco Paint High Gloss with Brass Strips",
+  "img": "img/P9.jpg"
+ },
+ {
+  "sku": "P12",
+  "name": "Side Table",
+  "category": "Coffee & Side Tables",
+  "sizes": [
+   "W 1'-8\" × D 1'-8\" × H 2'-0\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Finish: Black Oak Wood Veneer and Gold High Gloss",
+  "img": "img/P12.jpg"
+ },
+ {
+  "sku": "P13",
+  "name": "Side Table",
+  "category": "Coffee & Side Tables",
+  "sizes": [
+   "W 24\" × D 24\" × H 24\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Finish: Dark Brown and Gold High Gloss",
+  "img": "img/P13.jpg"
+ },
+ {
+  "sku": "P5",
+  "name": "Dining Table",
+  "category": "Dining",
+  "sizes": [
+   "W 4'-0\" × D 8'-0\" × H 2'-6\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Top: Dark-brown Polish and Golden High Gloss · Legs: Golden High Gloss MS",
+  "img": "img/P5.jpg"
+ },
+ {
+  "sku": "P5-5",
+  "name": "Dining Chair",
+  "category": "Dining",
+  "sizes": [
+   "W 1'-10\" × D 1'-10\" × H 3'-0\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Solid Wood · Fabric: Off-white Booklet · Finish: Dark-brown Polish · Front legs: Golden High Gloss",
+  "img": "img/P5-5.jpg"
+ },
+ {
+  "sku": "P3",
+  "name": "Bed",
+  "category": "Bedroom",
+  "sizes": [
+   "W 6'-0\" × L 6'-6\" × H 22\" (Bed back H 4'-0\")",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Bed back: Cane · Finish: Deco Semi High Gloss Antique",
+  "img": "img/P3.jpg"
+ },
+ {
+  "sku": "P10",
+  "name": "Bed",
+  "category": "Bedroom",
+  "sizes": [
+   "W 6'-0\" × L 6'-6\" × H 22\" (Bed back H 4'-0\")",
+   "Bed + 2 side tables (W 2'-0\" × L 1'-6\" × H 22\")",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Fabric: Grey Chogath / Jaguar · Bed back border: Dark Blue Leatherite",
+  "img": "img/P10.jpg"
+ },
+ {
+  "sku": "P6",
+  "name": "Console",
+  "category": "Consoles",
+  "sizes": [
+   "W 5'-0\" × D 1'-6\" × H 2'-8\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Semi Solid Wood · Finish: White Marbleized High Gloss",
+  "img": "img/P6.jpg"
+ },
+ {
+  "sku": "P15",
+  "name": "Console",
+  "category": "Consoles",
+  "sizes": [
+   "W 4'-0\" × D 1'-6\" × H 2'-6\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Semi Solid Wood · Top: Green Marble · Base: Golden Silky Matt",
+  "img": "img/P15.jpg"
+ },
+ {
+  "sku": "P14",
+  "name": "Console",
+  "category": "Consoles",
+  "sizes": [
+   "W 2'-6\" × D 1'-6\" × H 2'-6\"",
+   "Custom size (describe in notes)"
+  ],
+  "specs": "Frame: Semi Solid Wood · Finish: Brown Polish High Gloss · Carving: Golden High Gloss",
+  "img": "img/P14.jpg"
+ }
+]
