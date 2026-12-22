@@ -4,6 +4,8 @@
   const FORM_SIGNUP = "2c4c83e8-3d2d-4d78-b9b8-838aa6b510c7"; // DF – Lead Signup
   const FORM_ORDER = "2a9d0a78-e157-4c36-8bcd-98a0485fd003";  // DF – Order Request
   const WA = "923008490911";
+  // ---- Meta Pixel — paste the numeric Pixel (dataset) ID between the quotes to switch it on; empty = off ----
+  const META_PIXEL_ID = "";
   const INTERESTS = ["Sofas", "Accent Chairs", "Coffee & Side Tables", "Dining", "Bedroom", "Consoles", "Full home / interior project"];
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -17,6 +19,18 @@
   let lead = null, products = [], lastOrder = null;
   const cats_on = new Set(); // empty = All
   const selected = new Map();
+
+  // ---------- campaign tracking ----------
+  const params = new URLSearchParams(location.search);
+  const staff = params.get("staff") === "1"; // DF team link (?staff=1): WhatsApp doesn't open by itself, no Pixel events
+  if (!staff && /^\d+$/.test(META_PIXEL_ID)) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    fbq("init", META_PIXEL_ID); fbq("track", "PageView");
+  }
+  function track(kind, name, data) { try { if (window.fbq && !staff) fbq(kind, name, data || {}); } catch { } }
+  // Short ad reference (from utm_ tags) added to the WhatsApp message, so each chat shows which ad it came from
+  const adRef = ["utm_source", "utm_campaign", "utm_content"].map(k => (params.get(k) || "").replace(/[^\p{L}\p{N} _.\-]/gu, "").trim().slice(0, 40)).filter(Boolean).join(" / ");
+  const refLine = adRef ? `\nRef: ${adRef}` : "";
 
   // ---------- helpers ----------
   function cookie(n) { return (document.cookie.match("(^|;)\\s*" + n + "=([^;]+)") || [])[2]; }
@@ -66,6 +80,7 @@
     const a = e.target.closest('a[href^="https://wa.me/"]'); if (!a) return;
     e.preventDefault();
     const href = a.getAttribute("href");
+    track("track", "Contact");
     if (isTouch || inApp) { location.href = href; return; }   // hands off to the WhatsApp app
     const w = window.open(href, "_blank", "noopener"); if (!w) location.href = href;
   });
@@ -94,15 +109,23 @@
         df_interests: interests.join(";"), message: f.message.value.trim(),
         brand_affiliation: "Designer Furniture", lifecyclestage: "lead",
       }, "DF – Catalogue signup");
+      track("track", "Lead", { content_name: "DF catalogue signup" });
       openWelcome();
+      autoOpenWhatsApp();
     } catch (x) { fail(f, x.message); }
     finally { busy(btn, false); }
   });
 
   function openWelcome(scroll = true) {
     $("#welcomeTitle").textContent = `You're in, ${lead.first}!`;
-    $("#waChat").href = waLink(`Hi Designer Furniture! Please send me the 2026 catalogue.\nName: ${lead.name}\nCity: ${lead.city}${lead.interests.length ? "\nInterested in: " + lead.interests.join(", ") : ""}`);
+    $("#waChat").href = waLink(`Hi Designer Furniture! Please send me the 2026 catalogue.\nName: ${lead.name}\nCity: ${lead.city}${lead.interests.length ? "\nInterested in: " + lead.interests.join(", ") : ""}${refLine}`);
     setStep(2); show(welcome, scroll);
+  }
+  // Phones: open WhatsApp by itself after signup (the lead is already saved in HubSpot). The button stays as a backup.
+  function autoOpenWhatsApp() {
+    if (staff || !(isTouch || inApp)) return;
+    $("#welcomeText").innerHTML = "WhatsApp is opening with your message ready — just press <b>Send</b> and we'll reply with the catalogue. Didn't open? Tap the button below. We've also emailed you a copy.";
+    setTimeout(() => { if (!welcome.hidden) location.href = $("#waChat").href; }, 1200);
   }
   $("#notNow").addEventListener("click", () => {
     setStep(3);
@@ -228,6 +251,7 @@
         df_buying_timeline: f.timeline.value,
         brand_affiliation: "Designer Furniture", lifecyclestage: "customer",
       }, "DF – Order request");
+      track("trackCustom", "OrderRequest");
       lastOrder = order;
       setStep(3);
       showResult(order.pay ? "Order confirmed" : "Order request received", order.pay
@@ -265,7 +289,7 @@
     if (o) $("#waOrder").href = waLink(`Hi Designer Furniture! I've placed order request ${o.orderId}:\n` +
       o.items.map(i => `• ${i.sku} ${i.name} — ${i.size}${i.fabric ? ", " + i.fabric : ""} × ${i.qty}`).join("\n") +
       `\nDeliver to: ${o.address}, ${o.city}${o.deliveryDate ? "\nPreferred delivery: " + o.deliveryDate : ""}` +
-      (o.pay ? `\nTotal: ${rs(o.pay.total)} · Advance: ${rs(o.pay.advance)} · Remaining: ${rs(o.pay.remaining)}` : "") + `\nName: ${o.name}`);
+      (o.pay ? `\nTotal: ${rs(o.pay.total)} · Advance: ${rs(o.pay.advance)} · Remaining: ${rs(o.pay.remaining)}` : "") + `\nName: ${o.name}${refLine}`);
     show(result);
   }
   $("#dlBtn").addEventListener("click", () => lastOrder && downloadPdf(lastOrder));
@@ -280,7 +304,7 @@
     ["hubspotutk", "__hstc", "__hssc", "__hssrc"].forEach(n => domains.forEach(d =>
       document.cookie = `${n}=; Max-Age=0; path=/${d ? "; domain=" + d : ""}`));
     try { localStorage.removeItem("df_lead"); } catch { }
-    location.href = location.pathname + "#signup";
+    location.href = location.pathname + (staff ? "?staff=1" : "") + "#signup";
     location.reload();
   }
   document.querySelectorAll(".newSignup").forEach(b => b.addEventListener("click", newSignup));
