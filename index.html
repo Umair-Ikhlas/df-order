@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <!-- HubSpot tracking (aWahid portal) — page views, traffic source and form attribution -->
 <script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/248235871.js"></script>
 </head>
@@ -64,6 +64,11 @@
       <div class="chips" id="interestChips"></div>
     </fieldset>
     <label class="full-row">Anything specific in mind? <input name="message" maxlength="300" placeholder="e.g. 7-seater sofa in emerald velvet"></label>
+    <details class="staff" id="staffBox">
+      <summary>Filling this in for a customer? <small>(DF shop staff only)</small></summary>
+      <label>Your name (staff)<input name="filledBy" autocomplete="off" maxlength="60" placeholder="e.g. Ali — leave blank if you are the customer"></label>
+      <p class="fine">Enter the customer's details above. Your name is saved with the lead and printed on the receipt.</p>
+    </details>
     <label class="check"><input type="checkbox" name="consent" checked> Send me the catalogue and occasional updates on new pieces and offers</label>
     <p class="err" hidden></p>
     <button class="btn" type="submit">Get the free catalogue</button>
@@ -143,12 +148,31 @@
   </section>
 </main>
 
+<!-- Full-size photo viewer for "Choose your pieces" -->
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vName">
+  <div class="v-box">
+    <button type="button" class="v-close" aria-label="Close">×</button>
+    <div class="v-img">
+      <button type="button" class="v-nav prev" aria-label="Previous piece">‹</button>
+      <img id="vImg" alt="">
+      <button type="button" class="v-nav next" aria-label="Next piece">›</button>
+    </div>
+    <div class="v-info">
+      <span class="ref" id="vRef"></span>
+      <h3 id="vName"></h3>
+      <p id="vSpecs"></p>
+      <p class="v-sizes" id="vSizes"></p>
+      <button type="button" class="btn" id="vPick">Select this piece</button>
+    </div>
+  </div>
+</div>
+
 <footer class="foot">
   <div class="wrap">Made to order in Pakistan · <a href="mailto:info@designerfurniturepk.com">info@designerfurniturepk.com</a> · <a href="https://wa.me/923008490911">0300 8490911</a> · <a href="https://www.instagram.com/designerfurniturepk/">@designerfurniturepk</a></div>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

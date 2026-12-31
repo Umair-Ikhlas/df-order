@@ -148,3 +148,49 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);bo
 .btn.wa{background:#25d366;color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:16px;padding:15px 24px}
 .btn.wa:hover{background:#1ebe5a}
 .btn.wa svg{width:22px;height:22px;fill:#fff}
+
+/* ---- product photos: tap to view full size ---- */
+.zoom{position:relative;padding:0;border:0;background:none;cursor:zoom-in;flex:none;border-radius:6px;line-height:0}
+.zoom span{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:rgba(20,42,36,.8);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.zoom:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pitem .zoom img{width:84px;height:64px}
+.sitem .zoom img{width:72px;height:56px;object-fit:cover;border-radius:6px}
+body.noscroll{overflow:hidden}
+.viewer{position:fixed;inset:0;z-index:50;background:rgba(10,20,17,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.v-box{position:relative;background:#fff;border-radius:14px;overflow:hidden;width:min(980px,100%);max-height:100%;display:grid;grid-template-columns:1.6fr 1fr}
+.v-img{position:relative;background:#f3efe6;display:flex;align-items:center;justify-content:center;min-height:300px}
+.v-img img{max-width:100%;max-height:calc(100vh - 32px);object-fit:contain;display:block}
+.v-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--green);font-size:28px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.v-nav.prev{left:10px}.v-nav.next{right:10px}
+.v-close{position:absolute;top:8px;right:8px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.v-info{padding:28px 24px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.v-info h3{font:600 28px/1.1 var(--serif);color:var(--green);margin:0}
+.v-info p{margin:0;color:#3b423e;font-size:14px}
+.v-info .v-sizes{color:var(--muted);font-size:13px}
+.v-info .btn{margin-top:auto}
+@media (max-width:720px){
+  .viewer{padding:0;align-items:stretch}
+  .v-box{grid-template-columns:1fr;border-radius:0;grid-template-rows:auto 1fr;overflow:auto}
+  .v-img img{max-height:62vh}
+  .v-info{padding:18px 18px 22px}
+  .v-info .btn{margin-top:10px}
+  .pitem .zoom img{width:72px;height:56px}
+}
+
+/* ---- staff "filled by" box on step 1 ---- */
+.staff{margin-top:16px;border:1px dashed #d6cfc1;border-radius:var(--radius);padding:10px 14px;background:#fcfaf5}
+.staff summary{cursor:pointer;font-weight:600;color:var(--green);font-size:14px}
+.staff summary small{font-weight:400;color:var(--muted)}
+.staff label{margin-top:10px}
+.staff .fine{margin:6px 0 2px;text-align:left}
+
+/* ---- branded receipt ---- */
+.rcpt-brand{background:var(--green);color:#e9e3d6;padding:18px 18px 16px;display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid var(--gold)}
+.rcpt-brand img{height:50px;width:auto}
+.rcpt-brand address{font-style:normal;text-align:right;font-size:12.5px;line-height:1.55}
+.rcpt-brand a{color:var(--gold);font-weight:600;text-decoration:none}
+.rcpt .rcpt-h{background:#fbf6ec;color:var(--green);border-bottom:1px solid var(--line);align-items:baseline}
+.rcpt .rcpt-h b{color:var(--green)}
+.rcpt-t{font:600 22px/1 var(--serif);flex-basis:100%}
+.rcpt-f{background:var(--green);color:var(--gold);font-size:12px;text-align:center;padding:10px 14px}
+@media (max-width:640px){.rcpt-brand{flex-direction:column;align-items:flex-start}.rcpt-brand address{text-align:left}}

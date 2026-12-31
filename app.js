@@ -6,6 +6,12 @@
   const WA = "923008490911";
   // ---- Meta Pixel — paste the numeric Pixel (dataset) ID between the quotes to switch it on; empty = off ----
   const META_PIXEL_ID = "";
+  const SHOP = {
+    name: "Designer Furniture",
+    address: ["114-B, Commercial Broadway", "DHA Phase 8, Lahore, Pakistan"],
+    phone: "0300 8490911", email: "info@designerfurniturepk.com", insta: "@designerfurniturepk",
+  };
+  const STATE_KEY = "df_state", STAFF_KEY = "df_staff", STATE_TTL = 12 * 3600e3; // progress is kept for 12 hours
   const INTERESTS = ["Sofas", "Accent Chairs", "Coffee & Side Tables", "Dining", "Bedroom", "Consoles", "Full home / interior project"];
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -67,6 +73,25 @@
   function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.textContent; btn.textContent = label; } else btn.textContent = btn.dataset.l || btn.textContent; }
   const waLink = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 
+  // ---------- progress kept in this browser ----------
+  // After signup, the customer often taps a WhatsApp button and later comes back to this page.
+  // We remember where they were (welcome / choosing pieces / receipt) so they land back on the same screen
+  // instead of an empty signup form. "Start a new signup" clears it.
+  let view = "signup", resultMode = null;
+  function saveState() {
+    if (!lead) return;
+    store.set(STATE_KEY, {
+      t: Date.now(), lead, view, resultMode, order: lastOrder,
+      picks: [...selected], form: view === "order" ? orderFields() : null,
+    });
+  }
+  function orderFields() {
+    const f = orderForm, o = {};
+    ["address", "timeline", "deliveryDate", "notes", "price", "delivery", "advance"].forEach(n => o[n] = f[n].value);
+    return o;
+  }
+  function clearState() { try { localStorage.removeItem(STATE_KEY); localStorage.removeItem("df_lead"); } catch { } }
+
   // ---------- STEP 1: signup ----------
   $("#interestChips").innerHTML = INTERESTS.map(i => `<label class="chip"><input type="checkbox" name="interest" value="${esc(i)}">${esc(i)}</label>`).join("");
   // style chips with a class (CSS :has() isn't supported on older iPhones/Android phones)
@@ -98,18 +123,22 @@
 
     const [first, ...rest] = f.name.value.trim().split(/\s+/);
     const interests = [...f.querySelectorAll('input[name="interest"]:checked')].map(i => i.value);
+    const filledBy = f.filledBy.value.trim();
     lead = {
       name: f.name.value.trim(), first, last: rest.join(" "), email: f.email.value.trim().toLowerCase(),
-      whatsapp: normPhone(f.whatsapp.value), city: f.city.value.trim(), interests,
+      whatsapp: normPhone(f.whatsapp.value), city: f.city.value.trim(), interests, filledBy,
+      message: f.message.value.trim(),
     };
     const btn = f.querySelector('button[type="submit"]'); busy(btn, true, "Sending…");
     try {
       await submitHubSpot(FORM_SIGNUP, {
         email: lead.email, firstname: lead.first, lastname: lead.last, mobilephone: lead.whatsapp, city: lead.city,
-        df_interests: interests.join(";"), message: f.message.value.trim(),
+        df_interests: interests.join(";"), message: lead.message,
         brand_affiliation: "Designer Furniture", lifecyclestage: "lead",
+        df_tag: "Order form lead", df_filled_by: filledBy,
       }, "DF – Catalogue signup");
       track("track", "Lead", { content_name: "DF catalogue signup" });
+      if (filledBy) store.set(STAFF_KEY, filledBy); // staff don't need to retype their name for the next customer
       openWelcome();
       autoOpenWhatsApp();
     } catch (x) { fail(f, x.message); }
@@ -120,6 +149,7 @@
     $("#welcomeTitle").textContent = `You're in, ${lead.first}!`;
     $("#waChat").href = waLink(`Hi Designer Furniture! Please send me the 2026 catalogue.\nName: ${lead.name}\nCity: ${lead.city}${lead.interests.length ? "\nInterested in: " + lead.interests.join(", ") : ""}${refLine}`);
     setStep(2); show(welcome, scroll);
+    view = "welcome"; saveState();
   }
   // Phones: open WhatsApp by itself after signup (the lead is already saved in HubSpot). The button stays as a backup.
   function autoOpenWhatsApp() {
@@ -127,12 +157,20 @@
     $("#welcomeText").innerHTML = "WhatsApp is opening with your message ready — just press <b>Send</b> and we'll reply with the catalogue. Didn't open? Tap the button below. We've also emailed you a copy.";
     setTimeout(() => { if (!welcome.hidden) location.href = $("#waChat").href; }, 1200);
   }
-  $("#notNow").addEventListener("click", () => {
-    setStep(3);
-    showResult(`Thank you, ${lead.first}!`, "Your catalogue is ready to download. Whenever you're ready to order, come back to this page or message us on WhatsApp — we're happy to help with fabrics, finishes and sizes.");
-  });
-  $("#startOrder").addEventListener("click", startOrder);
-  $("#editDetails").addEventListener("click", () => { setStep(1); show(signupForm); });
+  function notNow(scroll = true) {
+    setStep(3); resultMode = "later";
+    showResult(`Thank you, ${lead.first}!`, "Your catalogue is ready to download. Whenever you're ready to order, come back to this page or message us on WhatsApp — we're happy to help with fabrics, finishes and sizes.", null, scroll);
+  }
+  $("#notNow").addEventListener("click", () => notNow());
+  $("#startOrder").addEventListener("click", () => startOrder());
+  $("#editDetails").addEventListener("click", () => { setStep(1); fillSignup(lead); show(signupForm); view = "signup"; });
+  function fillSignup(l) {
+    const f = signupForm; if (!l) return;
+    f.name.value = l.name; f.email.value = l.email; f.whatsapp.value = l.whatsapp; f.city.value = l.city;
+    f.message.value = l.message || ""; f.filledBy.value = l.filledBy || "";
+    if (l.filledBy) $("#staffBox").open = true;
+    f.querySelectorAll('input[name="interest"]').forEach(i => { i.checked = (l.interests || []).includes(i.value); i.closest("label").classList.toggle("on", i.checked); });
+  }
 
   // ---------- STEP 2: optional order ----------
   const plist = $("#plist"), search = $("#search"), cats = $("#cats"), selBox = $("#selected"), selCount = $("#selCount");
@@ -142,17 +180,27 @@
     cats.innerHTML = cs.map(c => `<button type="button" class="chip${c === "All" ? " on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   });
 
-  async function startOrder() {
+  async function startOrder(saved = null, scroll = true) {
     await catalogue;
-    $("#who").textContent = `${lead.name} · ${lead.whatsapp}`;
+    $("#who").textContent = `${lead.name} · ${lead.whatsapp}${lead.filledBy ? " · filled by " + lead.filledBy : ""}`;
     // open on the first category they said they're interested in
     cats_on.clear();
     lead.interests.filter(i => products.some(p => p.category === i)).forEach(i => cats_on.add(i));
-    paintCats(); renderList();
+    if (saved) {   // coming back to the page: put their picks and typed details back
+      selected.clear();
+      (saved.picks || []).forEach(([sku, v]) => { if (products.some(p => p.sku === sku)) selected.set(sku, v); });
+      Object.entries(saved.form || {}).forEach(([n, v]) => { if (orderForm[n]) orderForm[n].value = v ?? ""; });
+      calcPay();
+    }
+    paintCats(); renderList(); renderSelected();
     const minDate = new Date(); minDate.setDate(minDate.getDate() + 1);
     orderForm.deliveryDate.min = minDate.toISOString().slice(0, 10);
-    show(orderForm);
+    setStep(2); show(orderForm, scroll);
+    view = "order"; saveState();
   }
+  // keep picks and typed order details if they leave mid-order (e.g. to ask something on WhatsApp)
+  orderForm.addEventListener("input", () => view === "order" && saveState());
+  orderForm.addEventListener("change", () => view === "order" && saveState());
   function paintCats() { cats.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.c === "All" ? !cats_on.size : cats_on.has(x.dataset.c))); }
   cats.addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
@@ -169,7 +217,7 @@
       (!q || `${p.sku} ${p.name} ${p.category} ${p.specs}`.toLowerCase().includes(q)));
     plist.innerHTML = hits.length ? hits.map(p => `
       <li class="pitem${selected.has(p.sku) ? " on" : ""}" role="option" aria-selected="${selected.has(p.sku)}" tabindex="0" data-sku="${esc(p.sku)}">
-        <img src="${esc(p.img)}" alt="" loading="lazy">
+        <button type="button" class="zoom" data-view="${esc(p.sku)}" aria-label="View ${esc(p.name)} ${esc(p.sku)} full size"><img src="${esc(p.img)}" alt="" loading="lazy"><span aria-hidden="true">⤢</span></button>
         <div class="pt"><span class="ref">REF. ${esc(p.sku)} · ${esc(p.category)}</span><b>${esc(p.name)}</b><span>${esc(p.specs)}</span></div>
         <div class="box">${selected.has(p.sku) ? "✓" : ""}</div>
       </li>`).join("") : `<li class="noresult">No pieces match "${esc(q)}"</li>`;
@@ -177,10 +225,65 @@
   function toggle(sku) {
     if (selected.has(sku)) selected.delete(sku);
     else { const p = products.find(x => x.sku === sku); selected.set(sku, { qty: 1, size: p.sizes[0], fabric: "" }); }
-    renderList(); renderSelected();
+    renderList(); renderSelected(); saveState();
   }
-  plist.addEventListener("click", e => { const li = e.target.closest(".pitem"); if (li) toggle(li.dataset.sku); });
-  plist.addEventListener("keydown", e => { const li = e.target.closest(".pitem"); if (li && (e.key === " " || e.key === "Enter")) { e.preventDefault(); toggle(li.dataset.sku); } });
+  plist.addEventListener("click", e => {
+    const z = e.target.closest("[data-view]"); if (z) { e.stopPropagation(); openViewer(z.dataset.view, "list"); return; }
+    const li = e.target.closest(".pitem"); if (li) toggle(li.dataset.sku);
+  });
+  plist.addEventListener("keydown", e => {
+    if (e.target.closest("[data-view]")) return;   // Enter on the photo opens it, doesn't tick the piece
+    const li = e.target.closest(".pitem"); if (li && (e.key === " " || e.key === "Enter")) { e.preventDefault(); toggle(li.dataset.sku); }
+  });
+
+  // ---------- full-size photo viewer ----------
+  const viewer = $("#viewer"), vImg = $("#vImg");
+  let vList = [], vIdx = 0, vReturn = null;
+  const fullImg = p => p.img.replace("img/", "img/full/");
+  function openViewer(sku, from) {
+    vReturn = document.activeElement;
+    vList = from === "selected" ? [...selected.keys()] : [...plist.querySelectorAll(".pitem")].map(li => li.dataset.sku);
+    if (!vList.includes(sku)) vList = [sku];
+    vIdx = vList.indexOf(sku);
+    paintViewer(); viewer.hidden = false; document.body.classList.add("noscroll");
+    $(".v-close", viewer).focus();
+  }
+  function paintViewer() {
+    const p = products.find(x => x.sku === vList[vIdx]);
+    vImg.src = p.img;                                  // show the small photo instantly…
+    const big = new Image(); big.onload = () => { if (vList[vIdx] === p.sku) vImg.src = big.src; }; big.src = fullImg(p); // …then swap in the sharp one
+    vImg.alt = `${p.name} (REF. ${p.sku})`;
+    $("#vRef").textContent = `REF. ${p.sku} · ${p.category}`;
+    $("#vName").textContent = p.name;
+    $("#vSpecs").textContent = p.specs;
+    $("#vSizes").textContent = "Sizes: " + p.sizes.filter(s => !/^Custom/.test(s)).join(" · ") + " · or a custom size";
+    const on = selected.has(p.sku);
+    $("#vPick").textContent = on ? "✓ Selected — tap to remove" : "Select this piece";
+    $("#vPick").classList.toggle("ghost", on);
+    viewer.querySelectorAll(".v-nav").forEach(b => b.hidden = vList.length < 2);
+  }
+  function closeViewer() { viewer.hidden = true; document.body.classList.remove("noscroll"); if (vReturn) vReturn.focus({ preventScroll: true }); }
+  const step = d => { vIdx = (vIdx + d + vList.length) % vList.length; paintViewer(); };
+  viewer.addEventListener("click", e => {
+    if (e.target === viewer || e.target.closest(".v-close")) closeViewer();
+    else if (e.target.closest(".prev")) step(-1);
+    else if (e.target.closest(".next")) step(1);
+  });
+  $("#vPick").addEventListener("click", () => { toggle(vList[vIdx]); paintViewer(); });
+  document.addEventListener("keydown", e => {
+    if (viewer.hidden) return;
+    if (e.key === "Escape") closeViewer();
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "Tab") {   // keep keyboard focus inside the viewer
+      const f = [...viewer.querySelectorAll("button:not([hidden])")], i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  let tx = null;   // swipe left/right on phones
+  vImg.addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, { passive: true });
+  vImg.addEventListener("touchend", e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); });
 
   function renderSelected() {
     selCount.textContent = selected.size;
@@ -188,7 +291,7 @@
     selBox.innerHTML = [...selected].map(([sku, v]) => {
       const p = products.find(x => x.sku === sku);
       return `<div class="sitem" data-sku="${esc(sku)}">
-        <img src="${esc(p.img)}" alt="">
+        <button type="button" class="zoom" data-view="${esc(sku)}" aria-label="View ${esc(p.name)} full size"><img src="${esc(p.img)}" alt=""><span aria-hidden="true">⤢</span></button>
         <div><span class="ref">REF. ${esc(sku)}</span> <b>${esc(p.name)}</b>
           <div class="row">
             <label>Qty<input type="number" min="1" max="50" value="${v.qty}" data-f="qty"></label>
@@ -205,7 +308,10 @@
     const v = selected.get(it.dataset.sku);
     v[f] = f === "qty" ? Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1)) : e.target.value;
   });
-  selBox.addEventListener("click", e => { if (e.target.closest(".rm")) toggle(e.target.closest(".sitem").dataset.sku); });
+  selBox.addEventListener("click", e => {
+    const z = e.target.closest("[data-view]"); if (z) { openViewer(z.dataset.view, "selected"); return; }
+    if (e.target.closest(".rm")) toggle(e.target.closest(".sitem").dataset.sku);
+  });
 
   const num = v => Math.max(0, Math.round(parseFloat(v) || 0));
   const rs = n => "Rs " + n.toLocaleString("en-PK");
@@ -232,7 +338,7 @@
     const fmt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     const order = {
       orderId, date: `${fmt(now)}, ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`,
-      name: lead.name, email: lead.email, whatsapp: lead.whatsapp, city: lead.city, address: f.address.value.trim(),
+      name: lead.name, email: lead.email, whatsapp: lead.whatsapp, city: lead.city, address: f.address.value.trim(), filledBy: lead.filledBy || "",
       deliveryDate: f.deliveryDate.value ? fmt(new Date(f.deliveryDate.value + "T00:00")) : "", notes: f.notes.value.trim(), items,
       pay: calcPay(),
     };
@@ -240,7 +346,8 @@
     const summary = [`${orderId} | ${order.date}`,
       ...items.map(i => `${i.sku} ${i.name} | ${i.size} | ${i.fabric || "As catalogue"} | Qty ${i.qty}`),
       `Deliver to: ${order.address}, ${order.city}`, `Preferred delivery: ${order.deliveryDate || "To be confirmed"}`,
-      order.pay ? `Price: ${rs(order.pay.price)} | Delivery: ${rs(order.pay.delivery)} | Total: ${rs(order.pay.total)} | Advance: ${rs(order.pay.advance)} | Remaining: ${rs(order.pay.remaining)}` : "Pricing: to be confirmed"].join("\n");
+      order.pay ? `Price: ${rs(order.pay.price)} | Delivery: ${rs(order.pay.delivery)} | Total: ${rs(order.pay.total)} | Advance: ${rs(order.pay.advance)} | Remaining: ${rs(order.pay.remaining)}` : "Pricing: to be confirmed",
+      ...(order.filledBy ? [`Filled by (staff): ${order.filledBy}`] : [])].join("\n");
     const interests = [...new Set([...lead.interests, ...items.map(i => i.category)])].filter(i => INTERESTS.includes(i));
 
     const btn = f.querySelector('button[type="submit"]'); busy(btn, true, "Sending…");
@@ -250,9 +357,13 @@
         address: order.address, df_last_order: summary, df_interests: interests.join(";"), message: order.notes,
         df_buying_timeline: f.timeline.value,
         brand_affiliation: "Designer Furniture", lifecyclestage: "customer",
+        df_tag: "Order form customer", df_filled_by: order.filledBy,
+        df_order_id: orderId, df_preferred_delivery: order.deliveryDate,
+        df_order_items: items.map(i => `${i.sku} ${i.name} | ${i.size} | ${i.fabric || "As catalogue"} | Qty ${i.qty}`).join("\n"),
+        ...(order.pay ? { df_order_total: order.pay.total, df_order_advance: order.pay.advance, df_order_remaining: order.pay.remaining } : {}),
       }, "DF – Order request");
       track("trackCustom", "OrderRequest");
-      lastOrder = order;
+      lastOrder = order; resultMode = "order";
       setStep(3);
       showResult(order.pay ? "Order confirmed" : "Order request received", order.pay
         ? `Thank you, ${lead.first}! Your order number is ${orderId}. Download the receipt below or send it on WhatsApp.`
@@ -262,13 +373,17 @@
   });
 
   // ---------- STEP 3: result / receipt ----------
-  function showResult(title, text, o) {
+  function showResult(title, text, o, scroll = true) {
     $("#resTitle").textContent = title; $("#resText").textContent = text;
     $("#dlBtn").hidden = !o; $("#waOrder").hidden = !o;
     $("#waChat2").hidden = !!o; $("#orderLater").hidden = !!o;
     if (!o) $("#waChat2").href = waLink(`Hi Designer Furniture! I'm ${lead.name} from ${lead.city}. I'd like some help choosing furniture from your 2026 catalogue.`);
     $("#receiptBox").innerHTML = o ? `<div class="rcpt">
-      <div class="rcpt-h"><span>Order <b>${esc(o.orderId)}</b></span><span>${esc(o.date)}</span></div>
+      <div class="rcpt-brand">
+        <img src="img/logo-dark.png" alt="Designer Furniture">
+        <address>${SHOP.address.map(esc).join("<br>")}<br><a href="tel:+92${SHOP.phone.replace(/\D/g, "").slice(1)}">${esc(SHOP.phone)}</a> · ${esc(SHOP.email)}</address>
+      </div>
+      <div class="rcpt-h"><span class="rcpt-t">Order receipt</span><span>No. <b>${esc(o.orderId)}</b></span><span>${esc(o.date)}</span></div>
       <div class="meta">
         <div><span>Name</span>${esc(o.name)}</div><div><span>WhatsApp</span>${esc(o.whatsapp)}</div>
         <div><span>Email</span>${esc(o.email)}</div><div><span>Preferred delivery</span>${esc(o.deliveryDate || "To be confirmed")}</div>
@@ -285,15 +400,35 @@
         <tr><td>Advance paid</td><td>${rs(o.pay.advance)}</td></tr>
         <tr class="due"><td>Remaining balance</td><td>${rs(o.pay.remaining)}</td></tr></tbody></table>`
       : `<div class="meta"><div style="grid-column:1/-1"><span>Pricing</span>Made to order — our team will confirm pricing on WhatsApp.</div></div>`}
+      <div class="rcpt-f">${o.filledBy ? `Prepared by ${esc(o.filledBy)} · ` : ""}Thank you for choosing Designer Furniture · Made to order in Pakistan · ${esc(SHOP.insta)}</div>
     </div>` : "";
     if (o) $("#waOrder").href = waLink(`Hi Designer Furniture! I've placed order request ${o.orderId}:\n` +
       o.items.map(i => `• ${i.sku} ${i.name} — ${i.size}${i.fabric ? ", " + i.fabric : ""} × ${i.qty}`).join("\n") +
       `\nDeliver to: ${o.address}, ${o.city}${o.deliveryDate ? "\nPreferred delivery: " + o.deliveryDate : ""}` +
       (o.pay ? `\nTotal: ${rs(o.pay.total)} · Advance: ${rs(o.pay.advance)} · Remaining: ${rs(o.pay.remaining)}` : "") + `\nName: ${o.name}${refLine}`);
-    show(result);
+    show(result, scroll);
+    view = "result"; saveState();
   }
   $("#dlBtn").addEventListener("click", () => lastOrder && downloadPdf(lastOrder));
   $("#orderLater").addEventListener("click", () => { setStep(2); startOrder(); });
+
+  // Back on the page (e.g. after tapping a WhatsApp button): reopen the screen they were on
+  async function restore() {
+    const st = store.get(STATE_KEY);
+    if (!st || !st.lead || Date.now() - st.t > STATE_TTL) { clearState(); return; }
+    lead = st.lead; lastOrder = st.order || null; resultMode = st.resultMode || null;
+    fillSignup(lead);
+    // don't jump past the hero if they're opening the plain page; do take them to their screen if they came via #signup
+    const scroll = !!location.hash;
+    if (st.view === "order") await startOrder(st, scroll);
+    else if (st.view === "result" && resultMode === "order" && lastOrder) {
+      setStep(3);
+      showResult(lastOrder.pay ? "Order confirmed" : "Order request received",
+        `Welcome back, ${lead.first}! Your order number is ${lastOrder.orderId}. Download the receipt below or send it on WhatsApp.`, lastOrder, scroll);
+    }
+    else if (st.view === "result") notNow(scroll);
+    else openWelcome(scroll);
+  }
 
   // "Start a new signup": wipe everything and go back to step 1 (for staff entering several customers)
   // Clears the HubSpot visitor cookie so the next person on this device becomes a new contact
@@ -303,12 +438,17 @@
     const domains = ["", host, "." + host, "." + parts.slice(-2).join(".")];
     ["hubspotutk", "__hstc", "__hssc", "__hssrc"].forEach(n => domains.forEach(d =>
       document.cookie = `${n}=; Max-Age=0; path=/${d ? "; domain=" + d : ""}`));
-    try { localStorage.removeItem("df_lead"); } catch { }
+    clearState();   // keeps the staff name (df_staff) so the next customer is quicker to enter
     location.href = location.pathname + (staff ? "?staff=1" : "") + "#signup";
     location.reload();
   }
   document.querySelectorAll(".newSignup").forEach(b => b.addEventListener("click", newSignup));
-  try { localStorage.removeItem("df_lead"); } catch { }
+
+  // Shop staff: open the "filled by" box with their saved name (also opens with the ?staff=1 link)
+  const staffName = store.get(STAFF_KEY);
+  if (staffName) signupForm.filledBy.value = staffName;
+  if (staffName || staff) $("#staffBox").open = true;
+  restore();
 
   document.querySelector(".hero .btn").addEventListener("click", e => {
     const v = [signupForm, welcome, orderForm, result].find(x => !x.hidden);
@@ -322,14 +462,27 @@
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "pt", format: "a4" });
     const W = doc.internal.pageSize.getWidth(), G = [20, 42, 36], GOLD = [184, 148, 90];
-    doc.setFillColor(...G); doc.rect(0, 0, W, 110, "F");
+    // Brand header: logo left, shop address and contact top right
+    doc.setFillColor(...G); doc.rect(0, 0, W, 112, "F");
+    doc.setFillColor(...GOLD); doc.rect(0, 112, W, 3, "F");
     if (logoData) doc.addImage(logoData, "PNG", 40, 24, 170, 62);
-    doc.setTextColor(...GOLD); doc.setFont("times", "bold"); doc.setFontSize(11);
-    doc.text("ORDER RECEIPT", W - 40, 46, { align: "right" });
-    doc.setTextColor(255); doc.setFontSize(18); doc.text(o.orderId, W - 40, 72, { align: "right" });
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(o.date, W - 40, 90, { align: "right" });
+    doc.setTextColor(...GOLD); doc.setFont("times", "bold"); doc.setFontSize(13);
+    doc.text(SHOP.name.toUpperCase(), W - 40, 38, { align: "right" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(255);
+    [...SHOP.address, `Phone / WhatsApp: ${SHOP.phone}`, SHOP.email].forEach((l, i) => doc.text(l, W - 40, 56 + i * 12.5, { align: "right" }));
 
-    let y = 140;
+    // Title row: ORDER RECEIPT · order number · date
+    doc.setTextColor(...G); doc.setFont("times", "bold"); doc.setFontSize(20);
+    doc.text("Order Receipt", 40, 152);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(120);
+    doc.text("ORDER NO.", W - 40, 136, { align: "right" });
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...G);
+    doc.text(o.orderId, W - 40, 152, { align: "right" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(120);
+    doc.text(o.date + (o.filledBy ? `  ·  Prepared by ${o.filledBy}` : ""), W - 40, 166, { align: "right" });
+    doc.setDrawColor(...GOLD); doc.setLineWidth(.8); doc.line(40, 178, W - 40, 178);
+
+    let y = 202;
     const kv = (k, v, x, yy, w) => { doc.setTextColor(120); doc.setFontSize(8); doc.text(k.toUpperCase(), x, yy); doc.setTextColor(30); doc.setFontSize(10.5); const lines = doc.splitTextToSize(v || "-", w); doc.text(lines, x, yy + 14); return lines.length * 13; };
     kv("Customer", o.name, 40, y, 240); kv("WhatsApp", o.whatsapp, 320, y, 230);
     y += 38; kv("Email", o.email, 40, y, 240); kv("Preferred delivery", o.deliveryDate || "To be confirmed", 320, y, 230);
@@ -368,8 +521,8 @@
     const H = doc.internal.pageSize.getHeight();
     doc.setFillColor(...G); doc.rect(0, H - 50, W, 50, "F");
     doc.setTextColor(...GOLD); doc.setFontSize(9);
-    doc.text("Designer Furniture · Made to order in Pakistan", 40, H - 22);
-    doc.setTextColor(255); doc.text("info@designerfurniturepk.com · 0300 8490911 · @designerfurniturepk", W - 40, H - 22, { align: "right" });
+    doc.text("Made to order in Pakistan", 40, H - 22);
+    doc.setTextColor(255); doc.text(`${SHOP.address.join(", ")} · ${SHOP.insta}`, W - 40, H - 22, { align: "right" });
     deliverPdf(doc, `${o.orderId}-Designer-Furniture-Receipt.pdf`);
   }
 
