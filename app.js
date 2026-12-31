@@ -44,7 +44,9 @@
     const body = {
       fields: Object.entries(fields).filter(([, v]) => v !== undefined && v !== "").map(([name, value]) => ({ objectTypeId: "0-1", name, value: String(value) })),
       // hutk + full URL (incl. utm_ tags) let HubSpot record where the lead came from: direct, Instagram, Facebook, QR code, ads…
-      context: { pageUri: location.href, pageName, ...(cookie("hubspotutk") ? { hutk: cookie("hubspotutk") } : {}) },
+      // When shop staff fill the form for a customer, the device's visitor cookie belongs to someone else:
+      // leave it out, or HubSpot would merge this customer into the last person entered on this device.
+      context: { pageUri: location.href, pageName, ...(cookie("hubspotutk") && !fields.df_filled_by ? { hutk: cookie("hubspotutk") } : {}) },
     };
     const r = await fetch(`https://api.hsforms.com/submissions/v3/integration/submit/${PORTAL}/${formId}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
